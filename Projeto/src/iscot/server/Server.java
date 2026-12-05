@@ -159,6 +159,7 @@ public class Server {
     public synchronized void handleConfirmation(DealWithClients client, ReceptionConfirmationMessage msg) {
         if (pendingConfirmations.remove(client) && currentLatch != null) {
             currentLatch.countdown();
+            System.out.println("[RECEIVED CONFIRMATION] Client ID: " + client.getClientId() + ": " + msg);
         }
     }
                 

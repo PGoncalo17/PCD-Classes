@@ -3,7 +3,6 @@ package iscot.server;
 import iscot.enums.Areas;
 import iscot.enums.Type;
 import iscot.events.Event;
-import iscot.events.ReceptionConfirmationMessage;
 import iscot.events.RegistrationEvent;
 import java.io.EOFException;
 import java.io.IOException;
@@ -11,6 +10,7 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
 import java.net.SocketException;
+import iscot.events.ReceptionConfirmationMessage;
 
 public class DealWithClients extends Thread{
     private final Socket socket;
@@ -20,6 +20,7 @@ public class DealWithClients extends Thread{
     private int clientId;
     private Type clientType;
     private Areas clientArea;
+    private Thread consumerThread;
 
     public DealWithClients(Socket socket, Server server) {
         this.socket = socket;
@@ -50,11 +51,16 @@ public class DealWithClients extends Thread{
             serve();
         } catch (EOFException | SocketException e) { 
             System.out.println("Ligação encerrada pelo cliente (ID: " + clientId + ").");
-        } catch (IOException | ClassNotFoundException e) {
+        } catch (IOException | ClassNotFoundException | InterruptedException e) {
             System.out.println("Erro na comunicação com o cliente (ID: " + clientId + ").");
         }
         finally {
-            server.removeClient(this);
+            if (consumerThread != null) {
+                consumerThread.interrupt();
+            }
+            if (clientId != 0) {
+                server.removeClient(this);
+            }
             closeResources();
         }
     }
@@ -67,52 +73,75 @@ public class DealWithClients extends Thread{
     }
 
     public boolean handleRegistration() throws IOException, ClassNotFoundException {
-        Object firstObj = in.readObject();
+        Object firstMsg = in.readObject();
 
-        if (!(firstObj instanceof RegistrationEvent)) {
+        if (!(firstMsg instanceof RegistrationEvent clientEvent)) {
+            System.err.println("[SERVER] Ligação não estabelecida. Objeto da mensagem inválido.");
             return false;
         }
 
-        RegistrationEvent reg = (RegistrationEvent) firstObj;
-
-        if(reg.getType() == null || reg.getArea() == null) {
+        if (clientEvent.getArea() == null || clientEvent.getType() == null) {
+            System.err.println("[SERVER] Ligação não estabelecida. O Cliente não tem Type nem Area.");
+            out.writeObject(null);
+            out.flush();
             return false;
         }
 
+        this.clientArea = clientEvent.getArea();
+        this.clientType = clientEvent.getType();
         this.clientId = server.generateClientId();
-        this.clientType = reg.getType();
-        this.clientArea = reg.getArea();
+
+        out.writeObject(clientEvent);
+        out.flush();
         return true;
     }
 
-    public void serve() throws IOException, ClassNotFoundException {
-        while (true) { 
+    public void serve() throws IOException, ClassNotFoundException, InterruptedException {
+        if (this.getClientType() == Type.DECIDER || this.getClientType() == Type.ACTUATOR) {
+            consumerThread = new Thread(() -> {
+                try {
+                    while(!Thread.currentThread().isInterrupted()) {
+                        Event event = server.consumeEvent(this);
+                        synchronized (out) {
+                            out.reset();
+                            out.writeObject(event);
+                            out.flush();
+                        }
+                    }   
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (IOException e) {
+                    if (!socket.isClosed()) {
+                        System.err.println("[SERVER] Erro no Clinte número" + clientId);
+                    }
+                }
+            });
+            consumerThread.start();
+        }
+
+        while (!Thread.currentThread().isInterrupted()) {
             Object obj = in.readObject();
-            if (obj instanceof Event) {
-                Event event = (Event) obj;
-                System.out.println("Recebido de ID " + clientId + ": " + event);
-                server.routeEvent(event);
-            } else if (obj instanceof ReceptionConfirmationMessage) {
-                ReceptionConfirmationMessage msg = (ReceptionConfirmationMessage) obj;
-                System.out.println("Confirmação recebida de ID " + clientId + ": " + msg);
-                server.handleConfirmation(this.clientArea, msg);
+            if (obj instanceof Event event) {
+                if (clientType == Type.SENSOR) {
+                    System.out.println("[CLIENT " + clientId + " | " + event.getArea() + "] Leitura Recebida: " + event);
+                } else if (clientType == Type.DECIDER) {
+                    System.out.println("[CLIENT " + clientId + " | " + event.getArea() + "] Leitura Emitida: " + event);
+                }
+                server.addEvent(event, this);
+            } else if (obj instanceof ReceptionConfirmationMessage msg) {
+                server.handleConfirmation(this, msg);
+            } 
+            else {
+                System.err.println("[CLIENT] Envio errado de um Objeto");
             }
         }
     }
-
-
-    public synchronized void sendEvent(Event event) throws IOException {
-        out.writeObject(event);
-        out.flush();
-    }
-
     
     private void closeResources() {
         try {
-            if (in != null) in.close();
-            if (out != null) out.close();
-            if (socket != null && !socket.isClosed()) socket.close();
+            if (in != null) { in.close(); }
+            if (out != null) { out.close(); }
+            if (socket != null && !socket.isClosed()) { socket.close(); }
         } catch (IOException e) { }
     }
-
 }

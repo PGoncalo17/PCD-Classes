@@ -20,6 +20,7 @@ public class Server {
     private final List<DealWithClients> currentEventClients = new ArrayList<>();
     private ModifiedCountdownLatch currentLatch = null;
     private static final int waitPeriod = 5000;
+    private final List<DealWithClients> pendingConfirmations = new ArrayList<>();
 
 
     public static void main (String[] args) {
@@ -68,6 +69,7 @@ public class Server {
 
             synchronized (this) {
                 currentEventClients.clear();
+                pendingConfirmations.clear();
 
                 if (event instanceof SensorEvent) {
                     for (DealWithClients client : connectedClients) {
@@ -96,9 +98,10 @@ public class Server {
             }
 
             latch.await(waitPeriod);
- 
+            
             synchronized (this) {
                 currentEventClients.clear();
+                pendingConfirmations.clear();
                 this.currentLatch = null;
                 if (currentEventClients.isEmpty()) {
                     eventQueue.removeCurrentEvent();
@@ -121,7 +124,7 @@ public class Server {
     public synchronized void removeClient(DealWithClients client) {
         System.out.println("[CLIENTE DESLIGADO] ID: " + client.getClientId());
         connectedClients.remove(client);
-        if (currentEventClients.remove(client) && currentLatch != null) {
+        if ((currentEventClients.remove(client) || pendingConfirmations.remove(client)) && currentLatch != null) {
             currentLatch.countdown();
         }
     }
@@ -145,14 +148,16 @@ public class Server {
 
         if (event instanceof SensorEvent && currentLatch != null) {
             currentLatch.countdown();
+        } else if (event instanceof HighLevelOrderEvent && currentLatch != null) {
+            pendingConfirmations.add(client);
         }
 
         return event;
     }
 
     
-    public synchronized void handleConfirmation(Areas area, ReceptionConfirmationMessage msg) {
-        if (currentLatch != null) {
+    public synchronized void handleConfirmation(DealWithClients client, ReceptionConfirmationMessage msg) {
+        if (pendingConfirmations.remove(client) && currentLatch != null) {
             currentLatch.countdown();
         }
     }

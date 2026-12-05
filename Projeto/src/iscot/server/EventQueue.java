@@ -28,6 +28,7 @@ public class EventQueue {
     }
 
 
+    // Returns the first Event in the queue
     public synchronized Event peekNextEvent() throws InterruptedException {
         while (empty()) {
             wait();
@@ -35,6 +36,7 @@ public class EventQueue {
         return queue[first];
     }
 
+    // Removes event from the queue
     public synchronized Event removeCurrentEvent(){
         if(empty()) { 
             throw new IllegalStateException("Error: Queue is empty"); 
@@ -47,6 +49,7 @@ public class EventQueue {
         return value;
     }
 
+    // Adds event to the queue
     public synchronized void addEvent(Event item) throws InterruptedException{
         while(count == queue.length) {
             wait();

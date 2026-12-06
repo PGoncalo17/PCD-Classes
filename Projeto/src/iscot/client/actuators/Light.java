@@ -13,6 +13,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 
+// Class to Light client
 public class Light extends ActuatorClient {
 	private static final JTextArea log = new JTextArea();
 	private static final LightIcon lightIcon = new LightIcon();
@@ -27,13 +28,13 @@ public class Light extends ActuatorClient {
 			AreaLightingOrderEvent lights = areaLightingOrderEvent;
 			if (lights.isActive()) {
 				AreaLightingOrderEvent ordemLigar = new AreaLightingOrderEvent(getArea(), true);
-				System.out.println("Evento de ordem recebido: " + ordemLigar);
-				log.append("Evento de ordem recebido: " + ordemLigar + "\n");
+				System.out.println("[LIGHT] Order event received: " + ordemLigar);
+				log.append("[LIGHT] Order event received: " + ordemLigar + "\n");
 				lightIcon.setAtivo(ordemLigar.isActive());
 			} else {
 				AreaLightingOrderEvent ordemDesligar = new AreaLightingOrderEvent(getArea(), false);
-				System.out.println("Evento de ordem recebido: " + ordemDesligar);
-				log.append("Evento de ordem recebido: " + ordemDesligar + "\n");
+				System.out.println("[LIGHT] Order event received: " + ordemDesligar);
+				log.append("[LIGHT] Order event received: " + ordemDesligar + "\n");
 				lightIcon.setAtivo(ordemDesligar.isActive());
 			}
 			return true;
@@ -44,7 +45,7 @@ public class Light extends ActuatorClient {
 
 	public static void main(String[] args) throws NumberFormatException {
 		if(args.length!=3) {
-			System.err.println("Invalid arguments!");
+			System.err.println("Invalid arguments! It should be: IP PORT AREA.");
 			return;
 		}	
 		
@@ -55,7 +56,7 @@ public class Light extends ActuatorClient {
 		Light light = new Light(ip, porto, area);
 
 		
-		JFrame janela = new JFrame("Luz em " + area);
+		JFrame janela = new JFrame("Light in " + area);
 		janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
 		janela.addWindowListener(new WindowAdapter() {

@@ -2,6 +2,7 @@ package iscot.events;
 
 import iscot.enums.Areas;
 
+// Humidity sensor class to detect levels of Humidity
 public class HumiditySensorEvent extends SensorEvent{
     private final double humidityValue;
     private static final long serialVersionUID = 1L;
@@ -17,7 +18,7 @@ public class HumiditySensorEvent extends SensorEvent{
 
     @Override 
     public String toString(){
-        return "[SENSOR HUMIDADE] " + super.toString() + " | Humidade: " + getHumidityValue() + "%";
+        return "[HUMIDITY SENSOR] " + super.toString() + " | Humidity: " + getHumidityValue() + "%";
     }
     
 }

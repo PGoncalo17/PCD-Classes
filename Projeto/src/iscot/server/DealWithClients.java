@@ -12,6 +12,7 @@ import java.io.ObjectOutputStream;
 import java.net.Socket;
 import java.net.SocketException;
 
+// Handle clients. Thread senderThread sends events to the client (through socket)
 public class DealWithClients extends Thread{
     private final Socket socket;
     private final Server server;
@@ -20,6 +21,7 @@ public class DealWithClients extends Thread{
     private int clientId;
     private Type clientType;
     private Areas clientArea;
+    private Thread senderThread;
 
     public DealWithClients(Socket socket, Server server) {
         this.socket = socket;
@@ -43,18 +45,23 @@ public class DealWithClients extends Thread{
         try {
             doConnections(socket);
             if(!handleRegistration()) {
-                System.err.println("Registo inválido. A recusar ligação...");
+                System.err.println("Invalid Register. Refusing connection...");
                 return;
             }
             server.addClient(this);
             serve();
         } catch (EOFException | SocketException e) { 
-            System.out.println("Ligação encerrada pelo cliente (ID: " + clientId + ").");
-        } catch (IOException | ClassNotFoundException e) {
-            System.out.println("Erro na comunicação com o cliente (ID: " + clientId + ").");
+            System.out.println("Connection ended by Client (ID: " + clientId + ").");
+        } catch (IOException | ClassNotFoundException | InterruptedException e) {
+            System.out.println("Error connecting to Client (ID: " + clientId + ").");
         }
         finally {
-            server.removeClient(this);
+            if (senderThread != null) {
+                senderThread.interrupt();
+            }
+            if (clientId != 0) {
+                server.removeClient(this);
+            }
             closeResources();
         }
     }
@@ -67,52 +74,75 @@ public class DealWithClients extends Thread{
     }
 
     public boolean handleRegistration() throws IOException, ClassNotFoundException {
-        Object firstObj = in.readObject();
+        Object firstMsg = in.readObject();
 
-        if (!(firstObj instanceof RegistrationEvent)) {
+        if (!(firstMsg instanceof RegistrationEvent clientEvent)) {
+            System.err.println("[SERVER] Ligação não estabelecida. Objeto da mensagem inválido.");
             return false;
         }
 
-        RegistrationEvent reg = (RegistrationEvent) firstObj;
-
-        if(reg.getType() == null || reg.getArea() == null) {
+        if (clientEvent.getArea() == null || clientEvent.getType() == null) {
+            System.err.println("[SERVER] Ligação não estabelecida. O Cliente não tem Type nem Area.");
+            out.writeObject(null);
+            out.flush();
             return false;
         }
 
+        this.clientArea = clientEvent.getArea();
+        this.clientType = clientEvent.getType();
         this.clientId = server.generateClientId();
-        this.clientType = reg.getType();
-        this.clientArea = reg.getArea();
+
+        out.writeObject(clientEvent);
+        out.flush();
         return true;
     }
 
-    public void serve() throws IOException, ClassNotFoundException {
-        while (true) { 
+    public void serve() throws IOException, ClassNotFoundException, InterruptedException {
+        if (this.getClientType() == Type.DECIDER || this.getClientType() == Type.ACTUATOR) {
+            senderThread = new Thread(() -> {
+                try {
+                    while(!Thread.currentThread().isInterrupted()) {
+                        Event event = server.consumeEvent(this);
+                        synchronized (out) {
+                            out.reset();
+                            out.writeObject(event);
+                            out.flush();
+                        }
+                    }   
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (IOException e) {
+                    if (!socket.isClosed()) {
+                        System.err.println("[SERVER] Error in Client: " + clientId);
+                    }
+                }
+            });
+            senderThread.start();
+        }
+
+        while (!Thread.currentThread().isInterrupted()) {
             Object obj = in.readObject();
-            if (obj instanceof Event) {
-                Event event = (Event) obj;
-                System.out.println("Recebido de ID " + clientId + ": " + event);
-                server.routeEvent(event);
-            } else if (obj instanceof ReceptionConfirmationMessage) {
-                ReceptionConfirmationMessage msg = (ReceptionConfirmationMessage) obj;
-                System.out.println("Confirmação recebida de ID " + clientId + ": " + msg);
-                server.handleConfirmation(this.clientArea, msg);
+            if (obj instanceof Event event) {
+                if (clientType == Type.SENSOR) {
+                    System.out.println("[CLIENT " + clientId + " | " + event.getArea() + "] Reading Received: " + event);
+                } else if (clientType == Type.DECIDER) {
+                    System.out.println("[CLIENT " + clientId + " | " + event.getArea() + "] Order Received: " + event);
+                }
+                server.addEvent(event, this);
+            } else if (obj instanceof ReceptionConfirmationMessage msg) {
+                server.handleConfirmation(this, msg);
+            } 
+            else {
+                System.err.println("[CLIENT] Error Sending Object.");
             }
         }
     }
-
-
-    public synchronized void sendEvent(Event event) throws IOException {
-        out.writeObject(event);
-        out.flush();
-    }
-
     
     private void closeResources() {
         try {
-            if (in != null) in.close();
-            if (out != null) out.close();
-            if (socket != null && !socket.isClosed()) socket.close();
+            if (in != null) { in.close(); }
+            if (out != null) { out.close(); }
+            if (socket != null && !socket.isClosed()) { socket.close(); }
         } catch (IOException e) { }
     }
-
 }

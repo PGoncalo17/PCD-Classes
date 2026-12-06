@@ -13,6 +13,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 
+// Class to Ventilator client
 public class Ventilator extends ActuatorClient {
 	private static final JTextArea log = new JTextArea();
 	private static final VentilatorIcon ventilatorIcon = new VentilatorIcon();
@@ -28,13 +29,13 @@ public class Ventilator extends ActuatorClient {
 			AreaVentilationOrderEvent ventilators = areaVentilationOrderEvent;
 			if(ventilators.isActive()) {
 				AreaVentilationOrderEvent ordemLigar = new AreaVentilationOrderEvent(getArea(), true);
-				System.out.println("Evento de ordem recebido: " + ordemLigar);
-				log.append("Evento de ordem recebido: " + ordemLigar + "\n");
+				System.out.println("[VENTILATOR] Order event received: " + ordemLigar);
+				log.append("[VENTILATOR] Order event received: " + ordemLigar + "\n");
 				ventilatorIcon.setAtivo(ordemLigar.isActive());
 			} else {
 				AreaVentilationOrderEvent ordemDesligar = new AreaVentilationOrderEvent(getArea(), false);
-				System.out.println("Evento de ordem recebido: " + ordemDesligar);
-				log.append("Evento de ordem recebido: " + ordemDesligar + "\n");
+				System.out.println("[VENTILATOR] Order event received: " + ordemDesligar);
+				log.append("[VENTILATOR] Order event received: " + ordemDesligar + "\n");
 				ventilatorIcon.setAtivo(ordemDesligar.isActive());
 			}
 			return true;
@@ -45,7 +46,7 @@ public class Ventilator extends ActuatorClient {
 
 	public static void main(String[] args) throws NumberFormatException {
 		if(args.length!=3) {
-			System.err.println("Invalid arguments!");
+			System.err.println("Invalid arguments! It should be: IP PORT AREA.");
 			return;
 		}	
 
@@ -55,7 +56,7 @@ public class Ventilator extends ActuatorClient {
 
 		Ventilator ventilator = new Ventilator(ip, porto, area);
 
-		JFrame janela = new JFrame("Ventilador em " + area);
+		JFrame janela = new JFrame("Ventilator in " + area);
 		janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
 		janela.addWindowListener(new WindowAdapter() {

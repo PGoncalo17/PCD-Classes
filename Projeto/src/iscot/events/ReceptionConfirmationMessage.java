@@ -1,6 +1,7 @@
 package iscot.events;
 import java.io.Serializable;
 
+// Class to actuator after done his task
 public class ReceptionConfirmationMessage implements Serializable {
     private static final long serialVersionUID = 1L;
     private final String event;

@@ -8,6 +8,7 @@ import iscot.events.HighLevelOrderEvent;
 import iscot.events.ReceptionConfirmationMessage;
 import java.io.IOException;
 
+// Actuator client class extended by all the actuators
 public abstract class ActuatorClient extends Client{
     private String deviceId;
     
@@ -18,7 +19,7 @@ public abstract class ActuatorClient extends Client{
 
     @Override 
     public void execute() throws IOException, ClassNotFoundException {
-        System.out.println("À escuta de eventos...");
+        System.out.println("Listening to events...");
 
         while (true) { 
             Event event = receiveEvent();
@@ -28,7 +29,7 @@ public abstract class ActuatorClient extends Client{
 
                 ReceptionConfirmationMessage confirmation = new ReceptionConfirmationMessage(deviceId, status);
                 sendObject(confirmation);
-                System.out.println("Confirmação enviada: " + confirmation);
+                System.out.println("Confirmation sent: " + confirmation);
             }
         }
     }

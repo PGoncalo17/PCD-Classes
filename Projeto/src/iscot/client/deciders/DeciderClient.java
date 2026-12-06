@@ -8,8 +8,8 @@ import iscot.events.HighLevelOrderEvent;
 import iscot.events.SensorEvent;
 import java.io.IOException;
 
+// Decider client class extended by all the deciders
 public abstract class DeciderClient extends Client {
-
 
     protected DeciderClient(String ip, int porto, Areas area) {
         super(ip, porto, area, Type.DECIDER);
@@ -17,7 +17,7 @@ public abstract class DeciderClient extends Client {
 
     @Override 
     public void execute() throws IOException, ClassNotFoundException {
-        System.out.println("Decisor ativo na área " + getArea() + ". À escuta de eventos...");
+        System.out.println("Decider active in the area " + getArea() + ". Listening to events...");
 
         while (true) { 
             Event event = receiveEvent();
@@ -33,9 +33,9 @@ public abstract class DeciderClient extends Client {
     public void sendEvent(HighLevelOrderEvent order) {
         try {
             super.sendEvent(order);
-            System.out.println("Evento enviado: " + order);
+            System.out.println("Event sent: " + order);
         } catch (IOException e) {
-            System.err.println("Erro ao enviar evento");
+            System.err.println("Error sending event.");
         }
     }
     

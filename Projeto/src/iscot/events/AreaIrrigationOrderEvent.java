@@ -2,6 +2,7 @@ package iscot.events;
 
 import iscot.enums.Areas;
 
+// event class to Irrigation decider
 public class AreaIrrigationOrderEvent extends HighLevelOrderEvent {
     private final boolean active;
     private static final long serialVersionUID = 1L;

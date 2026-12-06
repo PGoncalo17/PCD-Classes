@@ -8,6 +8,7 @@ import iscot.events.HumiditySensorEvent;
 import iscot.events.SensorEvent;
 import iscot.events.TemepratureSensorEvent;
 
+// Class to ventilation decider client
 public class VentilationDecider extends DeciderClient {
     private AirConditioningMode acMode = AirConditioningMode.Desligado;
     private double lastHumidity = 0;
@@ -41,7 +42,7 @@ public class VentilationDecider extends DeciderClient {
             HumiditySensorEvent humiditySensor = humiditySensorEvent;
             double humidity = humiditySensor.getHumidityValue();
             lastHumidity = humidity;
-            System.out.println("Recebido sensor de humidade: " + humidity + "%");
+            System.out.println("Received humidity sensor: " + humidity + "%");
 
             if(humidity > 70) {
                 sendEvent(new AreaVentilationOrderEvent(getArea(), true));
@@ -59,7 +60,7 @@ public class VentilationDecider extends DeciderClient {
 
     public static void main(String[] args) throws NumberFormatException {
         if (args.length != 3){
-            System.err.println("Invalid arguments!");
+            System.err.println("Invalid arguments! It should be: IP PORT AREA.");
             return;
         }
 

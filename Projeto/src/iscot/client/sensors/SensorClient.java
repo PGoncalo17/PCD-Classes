@@ -6,6 +6,7 @@ import iscot.enums.Type;
 import iscot.events.SensorEvent;
 import java.io.IOException;
 
+// Sensor client class extended by all the sensors
 public abstract class SensorClient extends Client {
 
     protected SensorClient(String ip, int porto, Areas area){
@@ -15,9 +16,9 @@ public abstract class SensorClient extends Client {
     public void sendEvent(SensorEvent event) {
         try {
             super.sendEvent(event);
-            System.out.println("Evento enviado: " + event);
+            System.out.println("Event sent: " + event);
         } catch (IOException e) {
-            System.err.println("Erro ao enviar evento");
+            System.err.println("Error sending event.");
         }
     }
 

@@ -2,7 +2,7 @@ package iscot.events;
 
 import iscot.enums.Areas;
 
-
+// event class to Lighting decider
 public class AreaLightingOrderEvent extends HighLevelOrderEvent {
     private final boolean active;
     private static final long serialVersionUID = 1L;

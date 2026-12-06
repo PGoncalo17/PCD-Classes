@@ -4,6 +4,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 
+// Abstract class Event extended in every event
 public abstract class Event implements Serializable {
     private final Areas area;
     private final LocalDateTime timestamp;
@@ -24,6 +25,6 @@ public abstract class Event implements Serializable {
 
     @Override 
     public String toString(){
-        return "[" + timestamp.toLocalTime() + "] Área: " + area;
+        return "[" + timestamp.toLocalTime() + "] Area: " + area;
     }
 }

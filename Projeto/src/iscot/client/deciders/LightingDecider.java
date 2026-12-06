@@ -5,9 +5,10 @@ import iscot.events.AreaLightingOrderEvent;
 import iscot.events.LightSensorEvent;
 import iscot.events.SensorEvent;
 
-public class LightningDecider extends DeciderClient {
+// Class to lighting decider client
+public class LightingDecider extends DeciderClient {
 
-    public LightningDecider(String ip, int porto, Areas area) {
+    public LightingDecider(String ip, int porto, Areas area) {
         super(ip, porto, area);
     }
 
@@ -16,7 +17,7 @@ public class LightningDecider extends DeciderClient {
         if (event instanceof LightSensorEvent lightSensorEvent) {
             LightSensorEvent lightEvent = lightSensorEvent;
             double nivelLuz = lightEvent.getLightSensorValue();
-            System.out.println("Recebido sensor de luz: " + nivelLuz + "%");
+            System.out.println("Received light sensor: " + nivelLuz + "%");
 
             if (nivelLuz < 35) {
                 sendEvent(new AreaLightingOrderEvent(getArea(), true));
@@ -30,7 +31,7 @@ public class LightningDecider extends DeciderClient {
 
     public static void main(String[] args) throws NumberFormatException {
         if (args.length != 3){
-            System.err.println("Invalid arguments!");
+            System.err.println("Invalid arguments! It should be: IP PORT AREA.");
             return;
         }
         
@@ -38,7 +39,7 @@ public class LightningDecider extends DeciderClient {
         int porto = Integer.parseInt(args[1]);
         Areas area = Areas.valueOf(args[2].toUpperCase());
 
-        LightningDecider decider = new LightningDecider(ip, porto, area);
+        LightingDecider decider = new LightingDecider(ip, porto, area);
 
         decider.runClient();
         }

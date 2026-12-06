@@ -1,17 +1,15 @@
 package iscot.server;
 
-import iscot.enums.Areas;
 import iscot.enums.Type;
 import iscot.events.*;
-import iscot.server.EventQueue;
 import java.io.IOException;
 import java.net.ServerSocket;
-import java.util.Objects;
 import java.net.Socket;
-import java.util.List;
 import java.util.ArrayList;
-import java.lang.InterruptedException;
+import java.util.List;
+import java.util.Objects;
 
+// Server (and Broker). Thread processQueue() deals with the EventQueue
 public class Server {
     public static int PORTO;
     private int nextClientId = 1;
@@ -29,13 +27,12 @@ public class Server {
         try {
             new Server().startServing();
         } catch (IOException e) { 
-            System.out.println("Erro ao iniciar o servidor no porto " + PORTO);
+            System.out.println("Error initializing server in port " + PORTO);
         }
     }
 
 
     public void startServing() throws IOException {
-
         // Dedicated Thread to each received event
         Thread processQueue = new Thread(() -> {
             try {
@@ -117,12 +114,12 @@ public class Server {
 
 
     public synchronized void addClient(DealWithClients client) {
-        System.out.println("[CLIENTE REGISTADO] ID: " + client.getClientId());
+        System.out.println("[CLIENT REGISTERED] ID: " + client.getClientId());
         connectedClients.add(client);
     }
 
     public synchronized void removeClient(DealWithClients client) {
-        System.out.println("[CLIENTE DESLIGADO] ID: " + client.getClientId());
+        System.out.println("[CLIENT DISCONNECTED] ID: " + client.getClientId());
         connectedClients.remove(client);
         if ((currentEventClients.remove(client) || pendingConfirmations.remove(client)) && currentLatch != null) {
             currentLatch.countdown();
@@ -134,7 +131,7 @@ public class Server {
         if ((client.getClientType() == Type.SENSOR && event instanceof SensorEvent) || (client.getClientType() == Type.DECIDER && event instanceof HighLevelOrderEvent)) {
             eventQueue.addEvent(event);
         } else {
-            System.err.println("Cliente ID " + client.getClientId() + " não tem permissões para envar " + event.getClass().getSimpleName());
+            System.err.println("Client ID " + client.getClientId() + " don't have permissions to send " + event.getClass().getSimpleName());
         }
     }
 

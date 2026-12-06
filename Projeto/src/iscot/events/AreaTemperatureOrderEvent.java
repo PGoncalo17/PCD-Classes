@@ -3,6 +3,7 @@ package iscot.events;
 import iscot.enums.AirConditioningMode;
 import iscot.enums.Areas;
 
+// event class to Temperature decider
 public class AreaTemperatureOrderEvent extends HighLevelOrderEvent {
     private final AirConditioningMode mode;
     private static final long serialVersionUID = 1L;

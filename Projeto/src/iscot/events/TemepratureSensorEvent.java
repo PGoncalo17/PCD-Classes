@@ -2,6 +2,7 @@ package iscot.events;
 
 import iscot.enums.Areas;
 
+// Temperature sensor class to detect levels of temperature
 public class TemepratureSensorEvent extends SensorEvent{
     private final double temperatureValue;
     private static final long serialVersionUID = 1L;
@@ -17,7 +18,7 @@ public class TemepratureSensorEvent extends SensorEvent{
 
     @Override 
     public String toString(){
-        return "[SENSOR Temperatura] " + super.toString() + " | Temperatura: " + getTemperatureValue() + "Cº";
+        return "[TEMPERATURE SENSOR] " + super.toString() + " | Temperature: " + getTemperatureValue() + "Cº";
     }
     
 }

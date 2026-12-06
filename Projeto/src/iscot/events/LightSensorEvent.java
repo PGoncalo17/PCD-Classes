@@ -2,6 +2,7 @@ package iscot.events;
 
 import iscot.enums.Areas;
 
+// Light sensor class to detect levels of Light
 public class LightSensorEvent extends SensorEvent{
     private final double lightSensorValue;
     private static final long serialVersionUID = 1L;
@@ -17,7 +18,7 @@ public class LightSensorEvent extends SensorEvent{
 
     @Override 
     public String toString(){
-        return "[SENSOR LUZ] " + super.toString() + " | LUZ: " + getLightSensorValue() + "lux";
+        return "[LIGHT SENSOR] " + super.toString() + " | Light: " + getLightSensorValue() + "lux";
     }
     
 }

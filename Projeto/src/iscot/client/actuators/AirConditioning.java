@@ -14,7 +14,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 
-
+// Class to Air Conditioning client
 public class AirConditioning extends ActuatorClient {
 	private static final JTextArea log = new JTextArea();
 	private static final ACIcon acIcon = new ACIcon();
@@ -30,23 +30,23 @@ public class AirConditioning extends ActuatorClient {
 			AreaTemperatureOrderEvent acs = areaTemperatureOrderEvent;
 			if(acs.getMode() == AirConditioningMode.Aquecimento){
 				AreaTemperatureOrderEvent ordemAquecimento = new AreaTemperatureOrderEvent(getArea(), AirConditioningMode.Aquecimento);
-				System.out.println("Evento de ordem recebido: " + ordemAquecimento);
-				log.append("Evento de ordem recebido: " + ordemAquecimento + "\n");
+				System.out.println("[AIR CONDITIONING] Order event received: " + ordemAquecimento);
+				log.append("[AIR CONDITIONING] Order event received: " + ordemAquecimento + "\n");
 				acIcon.setModo(ordemAquecimento.getMode());
 			} else if (acs.getMode() == AirConditioningMode.Frio) {
 				AreaTemperatureOrderEvent ordemFrio = new AreaTemperatureOrderEvent(getArea(), AirConditioningMode.Frio);
-				System.out.println("Evento de ordem recebido: " + ordemFrio);
-				log.append("Evento de ordem recebido: " + ordemFrio + "\n");
+				System.out.println("[AIR CONDITIONING] Order event received: " + ordemFrio);
+				log.append("[AIR CONDITIONING] Order event received: " + ordemFrio + "\n");
 				acIcon.setModo(ordemFrio.getMode());
 			} else if (acs.getMode() == AirConditioningMode.Ventilacao) {
 				AreaTemperatureOrderEvent ordemVentilacao = new AreaTemperatureOrderEvent(getArea(), AirConditioningMode.Ventilacao);
-				System.out.println("Evento de ordem recebido: " + ordemVentilacao);
-				log.append("Evento de ordem recebido: " + ordemVentilacao + "\n");
+				System.out.println("[AIR CONDITIONING] Order event received: " + ordemVentilacao);
+				log.append("[AIR CONDITIONING] Order event received: " + ordemVentilacao + "\n");
 				acIcon.setModo(ordemVentilacao.getMode());
 			} else {
 				AreaTemperatureOrderEvent ordemDesligar = new AreaTemperatureOrderEvent(getArea(), AirConditioningMode.Desligado);
-				System.out.println("Evento de ordem recebido: " + ordemDesligar);
-				log.append("Evento de ordem recebido: " + ordemDesligar + "\n");
+				System.out.println("[AIR CONDITIONING] Order event received: " + ordemDesligar);
+				log.append("[AIR CONDITIONING] Order event received: " + ordemDesligar + "\n");
 				acIcon.setModo(ordemDesligar.getMode());
 			}
 			return true;
@@ -56,7 +56,7 @@ public class AirConditioning extends ActuatorClient {
 
 	public static void main(String[] args) throws NumberFormatException {
 		if(args.length!=3) {
-			System.err.println("Invalid arguments!");
+			System.err.println("Invalid arguments! It should be: IP PORT AREA.");
 			return;
 		}
 
@@ -66,7 +66,7 @@ public class AirConditioning extends ActuatorClient {
 
 		AirConditioning ac = new AirConditioning(ip, porto, area);
 	
-		JFrame janela = new JFrame("Ventilador em "+area);
+		JFrame janela = new JFrame("Air Conditioning in " + area);
 		janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
 		janela.addWindowListener(new WindowAdapter() {

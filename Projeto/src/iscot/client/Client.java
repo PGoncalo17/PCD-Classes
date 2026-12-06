@@ -4,13 +4,15 @@ import iscot.enums.Areas;
 import iscot.enums.Type;
 import iscot.events.Event;
 import iscot.events.RegistrationEvent;
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.ConnectException;
 import java.net.Socket;
+import java.net.SocketException;
 
-
+// Abstract class Client extended by all the clients (sensors, deciders and actuators)
 public abstract class Client {
     private Socket socket;
     private ObjectInputStream in;
@@ -32,9 +34,9 @@ public abstract class Client {
             connectToServer();
             execute();
         } catch (ConnectException e) {
-            System.err.println("Não foi possível conectar com o Servidor");
-        }  catch (java.io.EOFException | java.net.SocketException e) {
-            System.err.println("A ligação ao servidor foi encerrada."); 
+            System.err.println("Error connecting to server.");
+        }  catch (EOFException | SocketException e) {
+            System.err.println("Shutting down connection to server..."); 
         } catch (Exception e) { }
         finally {
             try {
@@ -45,7 +47,7 @@ public abstract class Client {
 
     public void connectToServer() throws IOException {
         socket = new Socket(ip, porto);
-        System.out.print("Socket: " + socket);
+        System.out.print("Socket: " + socket + "\n");
         out = new ObjectOutputStream(socket.getOutputStream());
         out.flush();
         in = new ObjectInputStream(socket.getInputStream());

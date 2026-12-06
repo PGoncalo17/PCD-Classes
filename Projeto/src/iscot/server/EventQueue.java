@@ -2,6 +2,7 @@ package iscot.server;
 
 import iscot.events.Event;
 
+// Queue to all events
 public class EventQueue {
     private final Event[] queue;
     private int first;

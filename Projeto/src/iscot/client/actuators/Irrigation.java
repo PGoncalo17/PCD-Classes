@@ -13,6 +13,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 
+// Class to Irrigation client
 public class Irrigation extends ActuatorClient {
 	private static final JTextArea log = new JTextArea();
 	private static final IrrigationIcon irrigator = new IrrigationIcon();
@@ -28,13 +29,13 @@ public class Irrigation extends ActuatorClient {
 			AreaIrrigationOrderEvent irrigations = areaIrrigationOrderEvent;
 			if (irrigations.isActive()) {
 				AreaIrrigationOrderEvent ordemLigar = new AreaIrrigationOrderEvent(getArea(), true);
-				System.out.println("Evento de ordem recebido: " + ordemLigar);
-				log.append("Evento de ordem recebido: " + ordemLigar + "\n");
+				System.out.println("[IRRIGATOR] Order event received: " + ordemLigar);
+				log.append("[IRRIGATOR] Order event received: " + ordemLigar + "\n");
 				irrigator.setAtivo(ordemLigar.isActive());
 			} else {
 				AreaIrrigationOrderEvent ordemDesligar = new AreaIrrigationOrderEvent(getArea(), false);
-				System.out.println("Evento de ordem recebido: " + ordemDesligar);
-				log.append("Evento de ordem recebido: " + ordemDesligar + "\n");
+				System.out.println("[IRRIGATOR] Order event received: " + ordemDesligar);
+				log.append("[IRRIGATOR] Order event received: " + ordemDesligar + "\n");
 				irrigator.setAtivo(ordemDesligar.isActive());
 			}
 			return true;
@@ -45,7 +46,7 @@ public class Irrigation extends ActuatorClient {
 
 	public static void main(String[] args) throws NumberFormatException {
 		if(args.length!=3) {
-			System.err.println("Invalid arguments!");
+			System.err.println("Invalid arguments! It should be: IP PORT AREA.");
 			return;
 		}		
 
@@ -55,7 +56,7 @@ public class Irrigation extends ActuatorClient {
 
 		Irrigation irrigation = new Irrigation(ip, porto, area);
 			
-		JFrame janela = new JFrame("Ventilador em "+area);
+		JFrame janela = new JFrame("Irrigator in " + area);
 		janela.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
 		janela.addWindowListener(new WindowAdapter() {

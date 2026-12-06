@@ -3,6 +3,7 @@ package iscot.events;
 import iscot.enums.Areas;
 import iscot.enums.Type;
 
+// RegistrationEvent class to clients that are registering into the server
 public class RegistrationEvent extends Event {
     private final Type type;
     private static final long serialVersionUID = 1L;
@@ -18,7 +19,7 @@ public class RegistrationEvent extends Event {
 
     @Override
     public String toString() {
-        return "[REGISTO] Cliente do tipo " + type + " registado na área: " + getArea();
+        return "[REGISTERED] Client type: " + type + " registered in: " + getArea();
     }
 }
 

@@ -3,6 +3,7 @@ package iscot.server;
 import iscot.enums.Areas;
 import iscot.enums.Type;
 import iscot.events.Event;
+import iscot.events.ReceptionConfirmationMessage;
 import iscot.events.RegistrationEvent;
 import java.io.EOFException;
 import java.io.IOException;
@@ -10,8 +11,8 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
 import java.net.SocketException;
-import iscot.events.ReceptionConfirmationMessage;
 
+// Handle clients. Thread senderThread sends events to the client (through socket)
 public class DealWithClients extends Thread{
     private final Socket socket;
     private final Server server;
@@ -20,7 +21,7 @@ public class DealWithClients extends Thread{
     private int clientId;
     private Type clientType;
     private Areas clientArea;
-    private Thread consumerThread;
+    private Thread senderThread;
 
     public DealWithClients(Socket socket, Server server) {
         this.socket = socket;
@@ -44,19 +45,19 @@ public class DealWithClients extends Thread{
         try {
             doConnections(socket);
             if(!handleRegistration()) {
-                System.err.println("Registo inválido. A recusar ligação...");
+                System.err.println("Invalid Register. Refusing connection...");
                 return;
             }
             server.addClient(this);
             serve();
         } catch (EOFException | SocketException e) { 
-            System.out.println("Ligação encerrada pelo cliente (ID: " + clientId + ").");
+            System.out.println("Connection ended by Client (ID: " + clientId + ").");
         } catch (IOException | ClassNotFoundException | InterruptedException e) {
-            System.out.println("Erro na comunicação com o cliente (ID: " + clientId + ").");
+            System.out.println("Error connecting to Client (ID: " + clientId + ").");
         }
         finally {
-            if (consumerThread != null) {
-                consumerThread.interrupt();
+            if (senderThread != null) {
+                senderThread.interrupt();
             }
             if (clientId != 0) {
                 server.removeClient(this);
@@ -98,7 +99,7 @@ public class DealWithClients extends Thread{
 
     public void serve() throws IOException, ClassNotFoundException, InterruptedException {
         if (this.getClientType() == Type.DECIDER || this.getClientType() == Type.ACTUATOR) {
-            consumerThread = new Thread(() -> {
+            senderThread = new Thread(() -> {
                 try {
                     while(!Thread.currentThread().isInterrupted()) {
                         Event event = server.consumeEvent(this);
@@ -112,27 +113,27 @@ public class DealWithClients extends Thread{
                     Thread.currentThread().interrupt();
                 } catch (IOException e) {
                     if (!socket.isClosed()) {
-                        System.err.println("[SERVER] Erro no Clinte número" + clientId);
+                        System.err.println("[SERVER] Error in Client: " + clientId);
                     }
                 }
             });
-            consumerThread.start();
+            senderThread.start();
         }
 
         while (!Thread.currentThread().isInterrupted()) {
             Object obj = in.readObject();
             if (obj instanceof Event event) {
                 if (clientType == Type.SENSOR) {
-                    System.out.println("[CLIENT " + clientId + " | " + event.getArea() + "] Leitura Recebida: " + event);
+                    System.out.println("[CLIENT " + clientId + " | " + event.getArea() + "] Reading Received: " + event);
                 } else if (clientType == Type.DECIDER) {
-                    System.out.println("[CLIENT " + clientId + " | " + event.getArea() + "] Leitura Emitida: " + event);
+                    System.out.println("[CLIENT " + clientId + " | " + event.getArea() + "] Order Received: " + event);
                 }
                 server.addEvent(event, this);
             } else if (obj instanceof ReceptionConfirmationMessage msg) {
                 server.handleConfirmation(this, msg);
             } 
             else {
-                System.err.println("[CLIENT] Envio errado de um Objeto");
+                System.err.println("[CLIENT] Error Sending Object.");
             }
         }
     }

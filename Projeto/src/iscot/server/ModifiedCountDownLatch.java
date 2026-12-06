@@ -1,5 +1,6 @@
 package iscot.server;
 
+// Modified countdown latch
 public class ModifiedCountdownLatch {
     private int count;
 

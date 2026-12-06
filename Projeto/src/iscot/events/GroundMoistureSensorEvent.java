@@ -2,6 +2,7 @@ package iscot.events;
 
 import iscot.enums.Areas;
 
+// GroundMoisture sensor class to detect levels of ground moisture
 public class GroundMoistureSensorEvent extends SensorEvent {
     private final double groundMoistureValue;
     private static final long serialVersionUID = 1L;
@@ -17,7 +18,7 @@ public class GroundMoistureSensorEvent extends SensorEvent {
 
     @Override 
     public String toString(){
-        return "[SENSOR GROUND MOISTURE] " + super.toString() + " | Ground Moisture: " + getGroundMoistureValue() + "%";
+        return "[GROUND MOISTURE SENSOR] " + super.toString() + " | Ground Moisture: " + getGroundMoistureValue() + "%";
     }
 
 }

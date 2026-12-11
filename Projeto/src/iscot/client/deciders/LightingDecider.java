@@ -17,7 +17,7 @@ public class LightingDecider extends DeciderClient {
         if (event instanceof LightSensorEvent lightSensorEvent) {
             LightSensorEvent lightEvent = lightSensorEvent;
             double nivelLuz = lightEvent.getLightSensorValue();
-            System.out.println("Received light sensor: " + nivelLuz + "%");
+            System.out.println("Received light sensor: " + nivelLuz + "lux");
 
             if (nivelLuz < 35) {
                 sendEvent(new AreaLightingOrderEvent(getArea(), true));

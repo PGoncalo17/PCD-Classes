@@ -4,7 +4,7 @@ import iscot.enums.AirConditioningMode;
 import iscot.enums.Areas;
 import iscot.events.AreaTemperatureOrderEvent;
 import iscot.events.SensorEvent;
-import iscot.events.TemepratureSensorEvent;
+import iscot.events.TemperatureSensorEvent;
 
 // Class to temperature decider client
 public class TemperatureDecider extends DeciderClient {
@@ -15,8 +15,8 @@ public class TemperatureDecider extends DeciderClient {
 
     @Override
     public void processSensorEvent(SensorEvent event) {
-        if (event instanceof TemepratureSensorEvent temperatureSensorEvent) {
-            TemepratureSensorEvent tempSensor = temperatureSensorEvent;
+        if (event instanceof TemperatureSensorEvent temperatureSensorEvent) {
+            TemperatureSensorEvent tempSensor = temperatureSensorEvent;
             double temp = tempSensor.getTemperatureValue();
             System.out.println("Received temperature sensor: " + temp + "Cº");
 

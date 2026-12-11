@@ -10,11 +10,9 @@ import java.io.IOException;
 
 // Actuator client class extended by all the actuators
 public abstract class ActuatorClient extends Client{
-    private String deviceId;
     
     protected ActuatorClient(String ip, int porto, Areas area) {
         super(ip, porto, area, Type.ACTUATOR);
-        this.deviceId = this.getClass().getSimpleName() + "_" + area.name();
     }
 
     @Override 
@@ -27,7 +25,7 @@ public abstract class ActuatorClient extends Client{
                 boolean success = processOrderEvent(highLevelOrderEvent);
                 String status = success ? "OK" : "NOK";
 
-                ReceptionConfirmationMessage confirmation = new ReceptionConfirmationMessage(deviceId, status);
+                ReceptionConfirmationMessage confirmation = new ReceptionConfirmationMessage(getDeviceId(), status);
                 sendObject(confirmation);
                 System.out.println("Confirmation sent: " + confirmation);
             }

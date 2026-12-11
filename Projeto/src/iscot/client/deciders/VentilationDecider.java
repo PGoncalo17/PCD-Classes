@@ -6,7 +6,7 @@ import iscot.events.AreaTemperatureOrderEvent;
 import iscot.events.AreaVentilationOrderEvent;
 import iscot.events.HumiditySensorEvent;
 import iscot.events.SensorEvent;
-import iscot.events.TemepratureSensorEvent;
+import iscot.events.TemperatureSensorEvent;
 
 // Class to ventilation decider client
 public class VentilationDecider extends DeciderClient {
@@ -20,8 +20,8 @@ public class VentilationDecider extends DeciderClient {
 
     @Override 
     public void processSensorEvent(SensorEvent event) {
-        if (event instanceof TemepratureSensorEvent temperatureSensorEvent) {
-            TemepratureSensorEvent tempSensor = temperatureSensorEvent;
+        if (event instanceof TemperatureSensorEvent temperatureSensorEvent) {
+            TemperatureSensorEvent tempSensor = temperatureSensorEvent;
             double temp = tempSensor.getTemperatureValue();
 
             if (temp < 20) {

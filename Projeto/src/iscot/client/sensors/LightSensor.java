@@ -51,7 +51,7 @@ public class LightSensor extends SensorClient {
 	
 			JPanel painel=new JPanel();
 			painel.setLayout(new BorderLayout());
-			SensorControl sensorControl= new SensorControl( "L", "Light - " + area, "%",
+			SensorControl sensorControl= new SensorControl( "L", "Light - " + area, "lux",
 					0, 100, 1, 50,
 					valor -> {
 						LightSensorEvent event = new LightSensorEvent(area, valor);

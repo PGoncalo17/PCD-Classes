@@ -92,7 +92,8 @@ public class DealWithClients extends Thread{
         this.clientType = clientEvent.getType();
         this.clientId = server.generateClientId();
 
-        out.writeObject(clientEvent);
+        String deviceId = clientType + "_" + clientArea + "_" + clientId;
+        out.writeObject(new RegistrationEvent(clientArea, clientType, deviceId));
         out.flush();
         return true;
     }

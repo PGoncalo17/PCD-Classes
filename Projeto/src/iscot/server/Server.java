@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-// Server (and Broker). Thread processQueue() deals with the EventQueue
+// Server (and Broker)
 public class Server {
     public static int PORTO;
     private int nextClientId = 1;
@@ -33,7 +33,7 @@ public class Server {
 
 
     public void startServing() throws IOException {
-        // Dedicated Thread to each received event
+        // Single Thread that processes de EventQueue, routing one event at a time
         Thread processQueue = new Thread(() -> {
             try {
                 routeEvents();

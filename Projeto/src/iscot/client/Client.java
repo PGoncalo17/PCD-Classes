@@ -21,6 +21,7 @@ public abstract class Client {
     private final int porto;
     private final Areas area;
     private final Type type;
+    private String deviceId;
 
     protected Client(String ip, int porto, Areas area, Type type) {
         this.ip = ip;
@@ -28,6 +29,19 @@ public abstract class Client {
         this.area = area;
         this.type = type;
     }
+
+    protected Areas getArea() {
+        return area;
+    }
+
+    protected Type getType() {
+        return type;
+    }
+
+    protected String getDeviceId() {
+        return deviceId;
+    }
+
 
     public void runClient() {
         try {
@@ -45,14 +59,21 @@ public abstract class Client {
         }
     }
 
-    public void connectToServer() throws IOException {
+    public void connectToServer() throws IOException, ClassNotFoundException {
         socket = new Socket(ip, porto);
         System.out.print("Socket: " + socket + "\n");
         out = new ObjectOutputStream(socket.getOutputStream());
         out.flush();
         in = new ObjectInputStream(socket.getInputStream());
-        RegistrationEvent event = new RegistrationEvent(area, type);
-        out.writeObject(event);
+        out.writeObject(new RegistrationEvent(area, type,null));
+        out.flush();
+
+        Object response = in.readObject();
+        if (!(response instanceof RegistrationEvent reply)) {
+            throw new IOException("Registration refused by server.");
+        }
+        this.deviceId = reply.getDeviceId();
+        System.out.println("Registered with deviceId: " + deviceId);
     }
 
     protected synchronized void sendEvent(Event event) throws IOException {
@@ -73,18 +94,11 @@ public abstract class Client {
 
     protected synchronized void closeConnection() {
         try {
-            if (in != null) socket.close(); 
-            if (out != null) socket.close(); 
-            if (socket != null && !socket.isClosed()) socket.close(); 
+            if (in != null) { socket.close(); }
+            if (out != null) { socket.close(); }
+            if (socket != null && !socket.isClosed()){ socket.close(); } 
         } catch (IOException e) { }
     }
 
-    protected Areas getArea() {
-        return area;
-    }
-
-    protected Type getType() {
-        return type;
-    }
 
 }

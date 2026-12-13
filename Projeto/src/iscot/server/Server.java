@@ -1,24 +1,21 @@
 package iscot.server;
 
 import iscot.enums.Type;
-import iscot.events.*;
+import iscot.events.Event;
+import iscot.events.SensorEvent;
+import iscot.events.HighLevelOrderEvent;
+import iscot.events.ReceptionConfirmationMessage;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
+
 
 // Server (and Broker)
 public class Server {
     public static int PORTO;
     private int nextClientId = 1;
-    private final EventQueue eventQueue = new EventQueue(100);
-    private final List<DealWithClients> connectedClients = new ArrayList<>();
-    private final List<DealWithClients> currentEventClients = new ArrayList<>();
-    private ModifiedCountdownLatch currentLatch = null;
-    private static final int waitPeriod = 5000;
-    private final List<DealWithClients> pendingConfirmations = new ArrayList<>();
+    private final Topic sensorTopic = new Topic("SENSOR", Type.DECIDER);
+    private final Topic orderTopic = new Topic("ORDER", Type.ACTUATOR);
 
 
     public static void main (String[] args) {
@@ -33,130 +30,85 @@ public class Server {
 
 
     public void startServing() throws IOException {
-        // Single Thread that processes de EventQueue, routing one event at a time
-        Thread processQueue = new Thread(() -> {
-            try {
-                routeEvents();
-            } catch (InterruptedException e) { 
-                Thread.currentThread().interrupt();
-            }
-        });
-        processQueue.start();
-
-
-        // Initializing the server
         ServerSocket ss = new ServerSocket(PORTO);
+        
+        sensorTopic.start();
+        orderTopic.start();
+        
         try {
             while (true) {
                 Socket socket = ss.accept();
                 new DealWithClients(socket, this).start();
             }
-        } catch (Exception e) { }
+        } catch (Exception e) { 
+            System.err.println("[SERVER] Error accepting connections: " + e.getMessage());
+        }
         finally {
             ss.close();
         }
     }
 
-
-
-    public void routeEvents() throws InterruptedException {
-        while(!Thread.currentThread().isInterrupted()) {
-            Event event = eventQueue.peekNextEvent();
-            ModifiedCountdownLatch latch;
-
-            synchronized (this) {
-                currentEventClients.clear();
-                pendingConfirmations.clear();
-
-                if (event instanceof SensorEvent) {
-                    for (DealWithClients client : connectedClients) {
-                        if (client.getClientType() == Type.DECIDER && Objects.equals(client.getClientArea(), event.getArea())) {
-                            currentEventClients.add(client);
-                        }
-                    }
-                }
-
-                if (event instanceof HighLevelOrderEvent) {
-                    for (DealWithClients client : connectedClients) {
-                        if (client.getClientType() == Type.ACTUATOR && Objects.equals(client.getClientArea(), event.getArea())) {
-                            currentEventClients.add(client);
-                        }
-                    }
-                }
-
-                if (currentEventClients.isEmpty()) {
-                    eventQueue.removeCurrentEvent();
-                    continue;
-                }
-
-                latch = new ModifiedCountdownLatch(currentEventClients.size());
-                this.currentLatch = latch;
-                notifyAll();
-            }
-
-            latch.await(waitPeriod);
-            
-            synchronized (this) {
-                currentEventClients.clear();
-                pendingConfirmations.clear();
-                this.currentLatch = null;
-                if (currentEventClients.isEmpty()) {
-                    eventQueue.removeCurrentEvent();
-                }
-            }
-        }
-    }
-
-
     public synchronized int generateClientId() {
         return nextClientId ++;
     }
 
-
-    public synchronized void addClient(DealWithClients client) {
-        System.out.println("[CLIENT REGISTERED] ID: " + client.getClientId());
-        connectedClients.add(client);
+    private Topic getEventTopic(Event event) {
+        if (event instanceof SensorEvent) {
+            return sensorTopic;
+        } else if (event instanceof HighLevelOrderEvent) {
+            return orderTopic;
+        }
+        else {
+            return null;
+        }
     }
 
-    public synchronized void removeClient(DealWithClients client) {
+    private Topic getClientTopic(DealWithClients client) {
+        if (client.getClientType() == Type.DECIDER) {
+            return sensorTopic; 
+        } else if (client.getClientType() == Type.ACTUATOR) {
+            return orderTopic;  
+        } else {
+            return null;  
+        }
+    }
+
+    public void addClient(DealWithClients client) {
+        System.out.println("[CLIENT REGISTERED] ID: " + client.getClientId());
+        Topic topic = getClientTopic(client);
+        if (topic != null) {
+            topic.addSubscriber(client);
+        }
+    }
+
+
+    public void removeClient(DealWithClients client) {
         System.out.println("[CLIENT DISCONNECTED] ID: " + client.getClientId());
-        connectedClients.remove(client);
-        if ((currentEventClients.remove(client) || pendingConfirmations.remove(client)) && currentLatch != null) {
-            currentLatch.countdown();
+        Topic topic = getClientTopic(client);
+        if (topic != null) {
+            topic.removeSubscriber(client);
         }
     }
 
 
     public void addEvent(Event event, DealWithClients client) throws InterruptedException {
         if ((client.getClientType() == Type.SENSOR && event instanceof SensorEvent) || (client.getClientType() == Type.DECIDER && event instanceof HighLevelOrderEvent)) {
-            eventQueue.addEvent(event);
+            getEventTopic(event).addEvent(event);
         } else {
             System.err.println("Client ID " + client.getClientId() + " don't have permissions to send " + event.getClass().getSimpleName());
         }
     }
 
 
-    public synchronized Event consumeEvent(DealWithClients client) throws InterruptedException {
-        while (eventQueue.empty() || !currentEventClients.contains(client)) {
-            wait();
-        }
-        currentEventClients.remove(client);
-        Event event = eventQueue.peekNextEvent();
-
-        if (event instanceof SensorEvent && currentLatch != null) {
-            currentLatch.countdown();
-        } else if (event instanceof HighLevelOrderEvent && currentLatch != null) {
-            pendingConfirmations.add(client);
-        }
-
-        return event;
+    public Event consumeEvent(DealWithClients client) throws InterruptedException {
+        return getClientTopic(client).consumeEvent(client);
     }
 
     
-    public synchronized void handleConfirmation(DealWithClients client, ReceptionConfirmationMessage msg) {
-        if (pendingConfirmations.remove(client) && currentLatch != null) {
-            currentLatch.countdown();
-            System.out.println("[RECEIVED CONFIRMATION] Client ID: " + client.getClientId() + ": " + msg);
+    public void handleConfirmation(DealWithClients client, ReceptionConfirmationMessage msg) {
+        Topic topic = getClientTopic(client);
+        if (topic != null) {
+            topic.handleConfirmation(client, msg);
         }
     }
                 

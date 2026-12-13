@@ -25,8 +25,25 @@ All coordination mechanisms (event queue and countdown latch) are implemented fr
 
 Every client registers with a **type** and an **area**. Events are only delivered to clients of the right type in the same area.
 
+The server separates events in two **topics**: the *sensor topic* (`SensorEvent`, consumed by deciders) and the *order topic* (`HighLevelOrderEvent`, consumed by actuators). Each topic has its own queue and routing thread.
+
 **Areas:** `WC`, `KITCHEN`, `BEDROOM`, `LIVINGROOM`, `GARDEN`
 **Types:** `SENSOR`, `DECIDER`, `ACTUATOR`
+
+
+Inside the server, each client has a dedicated `DealWithClients` thread, and each topic has its own queue and routing thread:
+
+```
+ Sensor  ◀─socket─▶ DealWithClients ──▶ ┌──────────────┐ ──▶ DealWithClients ◀─socket─▶ Decider
+                                        │ Sensor topic │
+                                        └──────────────┘
+
+ Decider ◀─socket─▶ DealWithClients ──▶ ┌──────────────┐ ──▶ DealWithClients ◀─socket─▶ Actuator
+                                        │ Order topic  │
+                                        └──────────────┘
+
+ Each topic = EventQueue + routing thread + latch
+```
 
 ---
 
@@ -46,7 +63,8 @@ src/iscot/
 ├── events/                      # Event hierarchy + RegistrationEvent
 │                                # + ReceptionConfirmationMessage
 └── server/
-    ├── Server.java              # Broker: routing thread, client management
+    ├── Server.java              # Broker: accepts clients and forwards events to the right topic
+    ├── Topic.java               # One topic: queue, routing thread, latch, confirmations
     ├── DealWithClients.java     # One dedicated thread per connected client
     ├── EventQueue.java          # Custom bounded circular queue (wait/notifyAll)
     └── ModifiedCountdownLatch.java  # Custom latch with timeout
@@ -122,7 +140,7 @@ Move the slider in the light sensor window: the decider reacts and the light act
 | ---------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------- |
 | `LightingDecider`    | Light level (%)              | `< 35` → on, otherwise off                                                                             | Lights on / off               |
 | `IrrigationDecider`  | Ground moisture (%)          | `< 40` → on, otherwise off                                                                             | Irrigation on / off           |
-| `TemperatureDecider` | Temperature (°C)            | `< 20` → heating`> 26` → cooling`22–24` → offotherwise → ventilation mode                      | Air conditioning mode         |
+| `TemperatureDecider` | Temperature (°C)            | `< 20` → heating; `> 26` → cooling; `22–24` → off; otherwise → ventilation mode                | Air conditioning mode         |
 | `VentilationDecider` | Humidity (%) and temperature | Humidity `> 70` → ventilator on, otherwise off. If the A/C is off, it is switched to ventilation mode. | Ventilator on / off, A/C mode |
 
 ---
@@ -131,12 +149,14 @@ Move the slider in the light sensor window: the decider reacts and the light act
 
 1. **Registration.** A client connects and sends a `RegistrationEvent` with its type and area. The server generates a unique client id, builds a `deviceId` (e.g. `ACTUATOR_LIVINGROOM_3`) and replies with a `RegistrationEvent` carrying it. Registrations without type or area are refused.
 2. **One thread per client.** Each client is handled by a `DealWithClients` thread. For deciders and actuators, an extra sender thread delivers events to the client.
-3. **Event queue.** Sensors and deciders publish events into a custom bounded `EventQueue`. Publishing is blocked while the queue is full, and consuming is blocked while it is empty.
-4. **Routing.** A single routing thread (`routeEvents`) takes the event at the head of the queue and selects the recipients:
+3. **Topics.** Events are separated in two topics, each one a `Topic` object:
 
-   - `SensorEvent` → deciders in the same area
-   - `HighLevelOrderEvent` → actuators in the same area
-5. **Event lifecycle.** A `ModifiedCountdownLatch` is created with the number of recipients. The event is removed from the queue only when **all** recipients have answered, or when the **5-second timeout** expires. Only then does the server move on to the next event.
+   - **Sensor topic:** `SensorEvent`s, consumed by the deciders.
+   - **Order topic:** `HighLevelOrderEvent`s, consumed by the actuators.
+
+   Each topic has its own bounded `EventQueue`, its own routing thread, its own subscribers, its own latch and its own pending confirmations, so a slow actuator never blocks the sensor readings. Publishing is blocked while a queue is full, and consuming is blocked while it is empty.
+4. **Routing.** The routing thread of each topic takes the event at the head of its queue and selects the recipients among the topic's subscribers that are in the same area as the event. If nobody is interested, the event is discarded.
+5. **Event lifecycle.** A `ModifiedCountdownLatch` is created with the number of recipients. The event is removed from the queue only when **all** recipients have answered, or when the **5-second timeout** expires. Only then does that topic move on to the next event. The other topic is not affected.
 6. **Confirmations.** After processing an order, each actuator sends a `ReceptionConfirmationMessage`:
 
    ```json
@@ -144,7 +164,7 @@ Move the slider in the light sensor window: the decider reacts and the light act
    ```
 
    `OK` means the actuator executed the order. `NOK` means it did not (for example, the order was meant for a different type of actuator in the same area). Both count towards the latch.
-7. **Disconnections.** If a client disconnects while an event is being processed, the server counts it down so the queue never gets stuck.
+7. **Disconnections.** If a client disconnects while an event is being processed, its topic counts it down so the queue never gets stuck.
 
 ---
 
@@ -158,7 +178,7 @@ Every actuator window has a log that records each action it takes, together with
 
 - `EventQueue`: circular buffer using `synchronized`, `wait()` and `notifyAll()`.
 - `ModifiedCountdownLatch`: `countdown()` and `await(int waitPeriod)` with timed waiting.
-- `Server`: shared state (connected clients, current recipients, pending confirmations, current latch) is guarded by the server's monitor.
+- `Topic`: the shared state of each topic (subscribers, current recipients, pending confirmations, current latch) is guarded by the topic's monitor. Each topic has a single routing thread, which is the only consumer of its queue.
 - `DealWithClients`: writes to each client's output stream are synchronized.
 
 ---
